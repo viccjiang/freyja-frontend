@@ -1,6 +1,5 @@
 <script setup>
 import adminRoomAPI from '@/composables/api/adminRoomApi'
-import roomInfoAPI from '@/composables/api/roomInfoApi'
 
 definePageMeta({ layout: 'admin', middleware: 'auth' })
 
@@ -8,13 +7,11 @@ const toast = useToast()
 const route = useRoute()
 const roomId = computed(() => route.params.id)
 
-const roomData = ref(null)
 const isSubmitting = ref(false)
 const errorMsg = ref('')
 
-// 使用公開 API 取得房型資料（Admin API 無單筆 GET 路由）
-const { data } = await roomInfoAPI.getRoomInfoApi(roomId.value)
-roomData.value = data.value?.result || null
+const { data, status, error, refresh } = await adminRoomAPI.getRoom(roomId.value)
+const roomData = computed(() => data.value?.result ?? null)
 
 async function handleUpdate(payload) {
   isSubmitting.value = true
@@ -46,7 +43,22 @@ async function handleUpdate(payload) {
       </h2>
     </div>
 
-    <div v-if="!roomData" class="py-20 text-center text-gray-400">載入中...</div>
+    <div v-if="status === 'idle' || status === 'pending'" role="status" class="py-20 text-center text-gray-500">
+      正在載入房型…
+    </div>
+    <div v-else-if="!roomData" class="py-20 text-center text-gray-600">
+      <p role="alert">
+        {{ error?.statusCode === 404 ? '找不到此房型。' : '房型載入失敗，請再試一次。' }}
+      </p>
+      <button
+        v-if="error?.statusCode !== 404"
+        type="button"
+        class="mt-4 rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-100"
+        @click="refresh()"
+      >
+        重新載入房型
+      </button>
+    </div>
 
     <template v-else>
       <div v-if="errorMsg" class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
