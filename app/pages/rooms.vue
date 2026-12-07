@@ -1,10 +1,8 @@
 <script setup>
 import roomInfoAPI from '@/composables/api/roomInfoApi'
 
-const rooms = ref([])
-
-const { data } = await roomInfoAPI.getRoomsApi()
-rooms.value = data.value?.result || []
+const { data, status, refresh } = roomInfoAPI.getRoomsApi()
+const rooms = computed(() => data.value?.result ?? [])
 </script>
 
 <template>
@@ -22,7 +20,31 @@ rooms.value = data.value?.result || []
 
     <!-- Room Cards -->
     <section class="mx-auto max-w-6xl px-8 py-16">
-      <div v-if="!rooms.length" class="py-24 text-center text-mocha-300">
+      <div v-if="status === 'idle' || status === 'pending'" role="status">
+        <p class="mb-6 text-center text-mocha-500">正在載入房型…</p>
+        <div class="grid gap-10 md:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+          <div v-for="index in 3" :key="index" class="overflow-hidden rounded-3xl bg-white">
+            <div class="aspect-[4/3] bg-latte motion-safe:animate-pulse" />
+            <div class="space-y-3 p-6">
+              <div class="h-5 w-2/3 rounded bg-mocha-100" />
+              <div class="h-4 w-full rounded bg-latte" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div v-else-if="status === 'error'" class="py-24 text-center text-mocha-500">
+        <p role="alert" class="font-display text-lg tracking-wider">房型載入失敗，請再試一次。</p>
+        <button
+          type="button"
+          class="mt-4 rounded-full border border-mocha-300 px-5 py-2 text-sm hover:bg-latte"
+          @click="refresh()"
+        >
+          重新載入房型
+        </button>
+      </div>
+
+      <div v-else-if="!rooms.length" class="py-24 text-center text-mocha-300">
         <p class="font-display text-lg tracking-wider">目前沒有可用的房型資訊</p>
       </div>
 

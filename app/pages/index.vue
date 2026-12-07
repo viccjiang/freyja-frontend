@@ -3,7 +3,7 @@ import roomInfoAPI from '@/composables/api/roomInfoApi'
 
 const rooms = ref([])
 
-const { data } = await roomInfoAPI.getRoomsApi()
+const { data } = await roomInfoAPI.getRoomsApi({ key: 'featured-rooms', server: true, lazy: false })
 rooms.value = (data.value?.result || []).slice(0, 3)
 </script>
 
