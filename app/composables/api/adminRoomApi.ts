@@ -6,7 +6,11 @@ const adminRoomAPI = {
     return Http.get<ApiResponse<Room[]>>('/api/v1/admin/rooms/', options)
   },
   getRoom: (id: string, options = {}) => {
-    return Http.get<ApiResponse<Room>>(`/api/v1/admin/rooms/${id}`, options)
+    // The backend exposes individual room reads through the public controller.
+    return Http.get<ApiResponse<Room>>(`/api/v1/rooms/${encodeURIComponent(id)}`, {
+      ...options,
+      cache: 'no-store'
+    })
   },
   createRoom: (body: RoomPayload, options = {}) => {
     return Http.post<ApiResponse<Room>>('/api/v1/admin/rooms/', body, options)
