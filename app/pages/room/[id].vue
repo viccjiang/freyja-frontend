@@ -5,14 +5,12 @@ import { toTypedSchema } from '@vee-validate/yup'
 import * as yup from 'yup'
 
 const route = useRoute()
-const roomId = computed(() => route.params.id)
+const roomId = route.params.id
 const token = useTokenCookie()
 const toast = useToast()
 
-const room = ref(null)
-
-const { data } = await roomInfoAPI.getRoomInfoApi(roomId.value)
-room.value = data.value?.result || null
+const { data, status, error, refresh } = roomInfoAPI.getRoomInfoApi(roomId)
+const room = computed(() => data.value?.result ?? null)
 
 const today = new Date()
 today.setHours(0, 0, 0, 0)
@@ -75,7 +73,7 @@ const submitOrder = handleBookingSubmit(async (values) => {
 
   const { data, error } = await orderAPI.createOrder(
     {
-      roomId: roomId.value,
+      roomId,
       checkInDate: toDateString(checkInDate.value),
       checkOutDate: toDateString(checkOutDate.value),
       peopleNum: Number(peopleNum.value),
@@ -110,7 +108,31 @@ watch(showBookingModal, (val) => {
 </script>
 
 <template>
-  <div v-if="room">
+  <div v-if="status === 'idle' || status === 'pending'" role="status" class="mx-auto max-w-6xl px-8 py-16">
+    <p class="mb-6 text-center text-mocha-500">正在載入房型詳情…</p>
+    <div class="aspect-[21/9] rounded-3xl bg-latte motion-safe:animate-pulse" aria-hidden="true" />
+  </div>
+
+  <div v-else-if="!room" class="mx-auto max-w-6xl px-8 py-24 text-center text-mocha-500">
+    <p role="alert" class="font-display text-lg tracking-wider">
+      {{ error?.statusCode === 404 ? '此房型已下架或不存在。' : '房型詳情載入失敗，請再試一次。' }}
+    </p>
+    <div class="mt-4 flex flex-wrap justify-center gap-3 text-sm">
+      <button
+        v-if="error?.statusCode !== 404"
+        type="button"
+        class="rounded-full border border-mocha-300 px-5 py-2 hover:bg-latte"
+        @click="refresh()"
+      >
+        重新載入房型
+      </button>
+      <NuxtLink to="/rooms" class="rounded-full border border-mocha-300 px-5 py-2 hover:bg-latte">
+        返回房型一覽
+      </NuxtLink>
+    </div>
+  </div>
+
+  <div v-else>
     <!-- Image Gallery -->
     <section class="bg-mocha-900">
       <div class="mx-auto max-w-6xl">
@@ -325,10 +347,6 @@ watch(showBookingModal, (val) => {
         </div>
       </div>
     </section>
-  </div>
-
-  <div v-else class="flex min-h-[50vh] items-center justify-center">
-    <p class="font-display text-lg tracking-wider text-mocha-300">載入中...</p>
   </div>
 
   <!-- Booking Modal -->
